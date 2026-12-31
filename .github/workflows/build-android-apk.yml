@@ -31,8 +31,15 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK Licenses (use pre-installed SDK)
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}" >> $GITHUB_ENV
+          SDK_BIN="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin"
+          if [ -d "$SDK_BIN" ]; then
+            echo "$SDK_BIN" >> $GITHUB_PATH
+            yes | "$SDK_BIN/sdkmanager" --licenses > /dev/null || true
+          fi
 
       - name: Install dependencies
         working-directory: app_src
