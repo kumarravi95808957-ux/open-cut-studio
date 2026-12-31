@@ -1,0 +1,67 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip project files
+        run: |
+          rm -rf app_src
+          mkdir -p app_src
+          unzip -o open-cut-studio-mobile.zip -d app_src
+          ls -la app_src
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java (JDK 17 for Capacitor 6)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        working-directory: app_src
+        run: npm install --legacy-peer-deps
+
+      - name: Build web app
+        working-directory: app_src
+        run: npm run build
+
+      - name: Add Android platform & sync Capacitor
+        working-directory: app_src
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Make Gradle wrapper executable
+        working-directory: app_src/android
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        working-directory: app_src/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCut-Studio-debug-apk
+          path: app_src/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
